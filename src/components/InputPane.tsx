@@ -1,9 +1,10 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { Printer, Lock, ChevronDown, ChevronUp, Download } from 'lucide-react';
+import { Printer, Download } from 'lucide-react';
 import { BankAccountId, QuotationFormData } from '../types';
 import { LOCKED_DEFAULTS } from '../data/defaults';
 import { CompanyLogo } from './CompanyLogo';
 import { CurrencyInput } from './CurrencyInput';
+import { PercentInput } from './PercentInput';
 import { formatDateInput, formatIndianPhone, getTodayDateDDMMYYYY } from '../utils/formatters';
 
 interface InputPaneProps {
@@ -23,7 +24,6 @@ export const InputPane: React.FC<InputPaneProps> = ({
   canInstall,
   onInstall,
 }) => {
-  const [defaultsExpanded, setDefaultsExpanded] = useState(false);
   const [dateWarning, setDateWarning] = useState(false);
   const warningTimerRef = useRef<number | null>(null);
 
@@ -269,23 +269,19 @@ export const InputPane: React.FC<InputPaneProps> = ({
           <div className="field-grid-2">
             <div className="field-group">
               <label htmlFor="sgstPercent">SGST %</label>
-              <input
+              <PercentInput
                 id="sgstPercent"
-                type="text"
-                className="tabular-input"
                 value={formData.sgstPercent}
-                onChange={(e) => onFieldChange('sgstPercent', e.target.value)}
+                onChange={(val) => onFieldChange('sgstPercent', val)}
                 placeholder="2.5%"
               />
             </div>
             <div className="field-group">
               <label htmlFor="cgstPercent">CGST %</label>
-              <input
+              <PercentInput
                 id="cgstPercent"
-                type="text"
-                className="tabular-input"
                 value={formData.cgstPercent}
-                onChange={(e) => onFieldChange('cgstPercent', e.target.value)}
+                onChange={(val) => onFieldChange('cgstPercent', val)}
                 placeholder="2.5%"
               />
             </div>
@@ -380,47 +376,6 @@ export const InputPane: React.FC<InputPaneProps> = ({
           )}
         </section>
 
-        {/* Locked Defaults Indicator with Logo */}
-        <section className="locked-panel">
-          <button
-            type="button"
-            className="locked-toggle"
-            onClick={() => setDefaultsExpanded((prev) => !prev)}
-            aria-expanded={defaultsExpanded}
-          >
-            <div className="locked-toggle-left">
-              <span className="locked-badge">
-                <Lock size={12} />
-                <span>Locked v1 Defaults</span>
-              </span>
-              <span className="locked-summary-text">
-                GSTIN {LOCKED_DEFAULTS.gstin} · Canara Bank ({LOCKED_DEFAULTS.bankAccountNo})
-              </span>
-            </div>
-            {defaultsExpanded ? <ChevronUp size={16} /> : <ChevronDown size={16} />}
-          </button>
-
-          {defaultsExpanded && (
-            <div className="locked-details">
-              <div className="locked-logo-row">
-                <CompanyLogo className="locked-logo-img" />
-              </div>
-              <div className="locked-row">
-                <span className="locked-key">Registered</span>
-                <span className="locked-val">
-                  Siliguri, West Bengal · GSTIN <code>{LOCKED_DEFAULTS.gstin}</code>
-                </span>
-              </div>
-              <div className="locked-row">
-                <span className="locked-key">Bank</span>
-                <span className="locked-val">
-                  {LOCKED_DEFAULTS.bankName} · A/C <code>{LOCKED_DEFAULTS.bankAccountNo}</code> ·
-                  IFSC <code>{LOCKED_DEFAULTS.bankIfsc}</code>
-                </span>
-              </div>
-            </div>
-          )}
-        </section>
       </div>
     </aside>
   );

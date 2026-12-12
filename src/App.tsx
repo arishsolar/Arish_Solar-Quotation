@@ -24,9 +24,10 @@ const DEFAULT_PANE_WIDTH = 460;
 
 export const App: React.FC = () => {
   const [formData, setFormData] = useState<QuotationFormData>(INITIAL_FORM_DATA);
-  const [compactZoom, setCompactZoom] = useState<boolean>(false);
+  const [zoomScale, setZoomScale] = useState<number>(1);
   const [paneWidth, setPaneWidth] = useState<number>(DEFAULT_PANE_WIDTH);
   const [isResizing, setIsResizing] = useState<boolean>(false);
+  const previewDeskRef = useRef<HTMLDivElement>(null);
   const { canInstall, promptInstall } = usePwaInstall();
   const originalTitleRef = useRef<string>(document.title);
   const restoreTimerRef = useRef<number | null>(null);
@@ -141,6 +142,34 @@ export const App: React.FC = () => {
     };
   }, [isResizing]);
 
+  useEffect(() => {
+    const desk = previewDeskRef.current;
+    if (!desk) return;
+
+    const handleWheel = (e: WheelEvent) => {
+      if (!e.ctrlKey && !e.metaKey) return;
+      e.preventDefault();
+      const delta = e.deltaY < 0 ? 0.05 : -0.05;
+      const rect = desk.getBoundingClientRect();
+      const offsetX = e.clientX - rect.left;
+      const offsetY = e.clientY - rect.top;
+
+      setZoomScale((prev) => {
+        const next = Math.max(0.5, Math.min(1.5, Math.round((prev + delta) * 100) / 100));
+        if (next === prev) return prev;
+        const ratio = next / prev;
+        requestAnimationFrame(() => {
+          desk.scrollLeft = (desk.scrollLeft + offsetX) * ratio - offsetX;
+          desk.scrollTop = (desk.scrollTop + offsetY) * ratio - offsetY;
+        });
+        return next;
+      });
+    };
+
+    desk.addEventListener('wheel', handleWheel, { passive: false });
+    return () => desk.removeEventListener('wheel', handleWheel);
+  }, []);
+
   const handleBankSelect = (bankId: BankAccountId) => {
     setFormData((prev) => ({
       ...prev,
@@ -188,24 +217,29 @@ export const App: React.FC = () => {
             </span>
           </div>
           <div className="preview-zoom-controls">
+            <span className="zoom-readout tabular">{Math.round(zoomScale * 100)}%</span>
             <button
               type="button"
-              className={`zoom-btn ${!compactZoom ? 'is-active' : ''}`}
-              onClick={() => setCompactZoom(false)}
+              className={`zoom-btn ${Math.abs(zoomScale - 1) < 0.01 ? 'is-active' : ''}`}
+              onClick={() => setZoomScale(1)}
             >
               100% A4
             </button>
             <button
               type="button"
-              className={`zoom-btn ${compactZoom ? 'is-active' : ''}`}
-              onClick={() => setCompactZoom(true)}
+              className={`zoom-btn ${Math.abs(zoomScale - 0.85) < 0.01 ? 'is-active' : ''}`}
+              onClick={() => setZoomScale(0.85)}
             >
               85% Fit
             </button>
           </div>
         </div>
 
-        <div className={`preview-desk ${compactZoom ? 'zoom-85' : ''}`}>
+        <div
+          ref={previewDeskRef}
+          className="preview-desk"
+          style={{ '--preview-zoom': zoomScale } as React.CSSProperties}
+        >
           <QuotationPreview data={formData} />
         </div>
       </main>
