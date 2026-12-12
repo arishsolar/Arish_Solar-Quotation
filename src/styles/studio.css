@@ -95,9 +95,30 @@ body {
 /* ==================== APP SHELL ==================== */
 .app-shell {
   display: grid;
-  grid-template-columns: 460px 1fr;
+  grid-template-columns: var(--pane-width, 460px) 6px 1fr;
   height: 100vh;
   overflow: hidden;
+}
+
+.app-shell.is-resizing {
+  cursor: col-resize;
+  user-select: none;
+}
+
+.pane-resizer {
+  width: 6px;
+  height: 100vh;
+  cursor: col-resize;
+  background: var(--border-subtle);
+  border-left: 1px solid var(--border-crisp);
+  border-right: 1px solid var(--border-crisp);
+  transition: background-color 0.12s ease;
+  touch-action: none;
+}
+
+.pane-resizer:hover,
+.app-shell.is-resizing .pane-resizer {
+  background: var(--brand-blue);
 }
 
 /* ==================== LEFT PANE: FAST INPUT FORM ==================== */
@@ -350,6 +371,18 @@ body {
   color: var(--brand-navy) !important;
   background: var(--brand-orange-tint) !important;
   border-color: #fdba74 !important;
+}
+
+.input-warning {
+  border-color: #dc2626 !important;
+  background: #fef2f2 !important;
+  box-shadow: 0 0 0 2px rgba(220, 38, 38, 0.14);
+}
+
+.field-warning {
+  font-size: 11px;
+  font-weight: 600;
+  color: #dc2626;
 }
 
 /* 2-Account Bank Selector */
@@ -932,6 +965,10 @@ body {
     overflow: visible;
     max-width: 100vw;
     overflow-x: hidden;
+  }
+
+  .pane-resizer {
+    display: none;
   }
 
   .input-pane {

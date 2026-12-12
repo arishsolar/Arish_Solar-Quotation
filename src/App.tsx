@@ -18,9 +18,15 @@ const FORWARD_PRICING_FIELDS = new Set<keyof QuotationFormData>([
   'cgstPercent',
 ]);
 
+const MIN_PANE_WIDTH = 360;
+const MAX_PANE_WIDTH = 680;
+const DEFAULT_PANE_WIDTH = 460;
+
 export const App: React.FC = () => {
   const [formData, setFormData] = useState<QuotationFormData>(INITIAL_FORM_DATA);
   const [compactZoom, setCompactZoom] = useState<boolean>(false);
+  const [paneWidth, setPaneWidth] = useState<number>(DEFAULT_PANE_WIDTH);
+  const [isResizing, setIsResizing] = useState<boolean>(false);
   const { canInstall, promptInstall } = usePwaInstall();
   const originalTitleRef = useRef<string>(document.title);
   const restoreTimerRef = useRef<number | null>(null);
@@ -114,9 +120,26 @@ export const App: React.FC = () => {
     });
   };
 
-  const handleResetSample = () => {
-    setFormData(INITIAL_FORM_DATA);
-  };
+  useEffect(() => {
+    if (!isResizing) return;
+
+    const handlePointerMove = (e: PointerEvent) => {
+      const maxAllowed = Math.min(MAX_PANE_WIDTH, window.innerWidth - 360);
+      const clamped = Math.max(MIN_PANE_WIDTH, Math.min(maxAllowed, e.clientX));
+      setPaneWidth(clamped);
+    };
+
+    const handlePointerUp = () => {
+      setIsResizing(false);
+    };
+
+    window.addEventListener('pointermove', handlePointerMove);
+    window.addEventListener('pointerup', handlePointerUp);
+    return () => {
+      window.removeEventListener('pointermove', handlePointerMove);
+      window.removeEventListener('pointerup', handlePointerUp);
+    };
+  }, [isResizing]);
 
   const handleBankSelect = (bankId: BankAccountId) => {
     setFormData((prev) => ({
@@ -132,15 +155,28 @@ export const App: React.FC = () => {
   };
 
   return (
-    <div className="app-shell">
+    <div
+      className={`app-shell ${isResizing ? 'is-resizing' : ''}`}
+      style={{ '--pane-width': `${paneWidth}px` } as React.CSSProperties}
+    >
       <InputPane
         formData={formData}
         onFieldChange={handleFieldChange}
         onBankSelect={handleBankSelect}
-        onResetSample={handleResetSample}
         onPrint={handlePrint}
         canInstall={canInstall}
         onInstall={promptInstall}
+      />
+
+      <div
+        className="pane-resizer no-print"
+        role="separator"
+        aria-orientation="vertical"
+        aria-label="Resize input and preview panes"
+        aria-valuemin={MIN_PANE_WIDTH}
+        aria-valuemax={MAX_PANE_WIDTH}
+        aria-valuenow={paneWidth}
+        onPointerDown={() => setIsResizing(true)}
       />
 
       <main className="preview-pane">

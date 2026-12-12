@@ -1,16 +1,15 @@
 import React, { useState } from 'react';
-import { Printer, Lock, ChevronDown, ChevronUp, RotateCcw, Download } from 'lucide-react';
+import { Printer, Lock, ChevronDown, ChevronUp, Download } from 'lucide-react';
 import { BankAccountId, QuotationFormData } from '../types';
 import { LOCKED_DEFAULTS } from '../data/defaults';
 import { CompanyLogo } from './CompanyLogo';
 import { CurrencyInput } from './CurrencyInput';
-import { formatDateInput, formatIndianPhone } from '../utils/formatters';
+import { formatDateInput, formatIndianPhone, getTodayDateDDMMYYYY } from '../utils/formatters';
 
 interface InputPaneProps {
   formData: QuotationFormData;
   onFieldChange: (field: keyof QuotationFormData, value: string) => void;
   onBankSelect: (bankId: BankAccountId) => void;
-  onResetSample: () => void;
   onPrint: () => void;
   canInstall: boolean;
   onInstall: () => void;
@@ -20,12 +19,26 @@ export const InputPane: React.FC<InputPaneProps> = ({
   formData,
   onFieldChange,
   onBankSelect,
-  onResetSample,
   onPrint,
   canInstall,
   onInstall,
 }) => {
   const [defaultsExpanded, setDefaultsExpanded] = useState(false);
+  const [dateWarning, setDateWarning] = useState(false);
+
+  const handleDateFocus = () => {
+    setDateWarning(false);
+    if (formData.date === getTodayDateDDMMYYYY()) {
+      onFieldChange('date', '');
+    }
+  };
+
+  const handleDateBlur = () => {
+    if (!/^\d{2}-\d{2}-\d{4}$/.test(formData.date)) {
+      onFieldChange('date', getTodayDateDDMMYYYY());
+      setDateWarning(true);
+    }
+  };
 
   return (
     <aside className="input-pane no-print">
@@ -48,15 +61,6 @@ export const InputPane: React.FC<InputPaneProps> = ({
                 <span>Install App</span>
               </button>
             )}
-            <button
-              type="button"
-              className="btn-ghost"
-              onClick={onResetSample}
-              title="Reset to sample placeholder data"
-            >
-              <RotateCcw size={14} />
-              <span>Sample</span>
-            </button>
             <button type="button" className="btn-print" onClick={onPrint}>
               <Printer size={15} />
               <span>Print / Save PDF</span>
@@ -83,11 +87,21 @@ export const InputPane: React.FC<InputPaneProps> = ({
               type="text"
               inputMode="numeric"
               maxLength={10}
-              className="tabular-input"
+              className={`tabular-input ${dateWarning ? 'input-warning' : ''}`}
               value={formData.date}
-              onChange={(e) => onFieldChange('date', formatDateInput(e.target.value, formData.date))}
+              onFocus={handleDateFocus}
+              onBlur={handleDateBlur}
+              onChange={(e) => {
+                setDateWarning(false);
+                onFieldChange('date', formatDateInput(e.target.value, formData.date));
+              }}
               placeholder="DD-MM-YYYY"
             />
+            {dateWarning && (
+              <span className="field-warning" role="alert">
+                Incomplete date — reset to today
+              </span>
+            )}
           </div>
         </section>
 
