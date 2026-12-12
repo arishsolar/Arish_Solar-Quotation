@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { Printer, Lock, ChevronDown, ChevronUp, Download } from 'lucide-react';
 import { BankAccountId, QuotationFormData } from '../types';
 import { LOCKED_DEFAULTS } from '../data/defaults';
@@ -25,18 +25,49 @@ export const InputPane: React.FC<InputPaneProps> = ({
 }) => {
   const [defaultsExpanded, setDefaultsExpanded] = useState(false);
   const [dateWarning, setDateWarning] = useState(false);
+  const warningTimerRef = useRef<number | null>(null);
+
+  useEffect(() => {
+    return () => {
+      if (warningTimerRef.current !== null) {
+        window.clearTimeout(warningTimerRef.current);
+      }
+    };
+  }, []);
+
+  const clearDateWarning = () => {
+    if (warningTimerRef.current !== null) {
+      window.clearTimeout(warningTimerRef.current);
+      warningTimerRef.current = null;
+    }
+    setDateWarning(false);
+  };
 
   const handleDateFocus = () => {
-    setDateWarning(false);
+    clearDateWarning();
     if (formData.date === getTodayDateDDMMYYYY()) {
       onFieldChange('date', '');
     }
   };
 
   const handleDateBlur = () => {
+    const shortYearMatch = formData.date.match(/^(\d{2})-(\d{2})-(\d{2})$/);
+    if (shortYearMatch) {
+      const [, dd, mm, yy] = shortYearMatch;
+      onFieldChange('date', `${dd}-${mm}-20${yy}`);
+      return;
+    }
+
     if (!/^\d{2}-\d{2}-\d{4}$/.test(formData.date)) {
       onFieldChange('date', getTodayDateDDMMYYYY());
       setDateWarning(true);
+      if (warningTimerRef.current !== null) {
+        window.clearTimeout(warningTimerRef.current);
+      }
+      warningTimerRef.current = window.setTimeout(() => {
+        setDateWarning(false);
+        warningTimerRef.current = null;
+      }, 3000);
     }
   };
 
@@ -91,8 +122,14 @@ export const InputPane: React.FC<InputPaneProps> = ({
               value={formData.date}
               onFocus={handleDateFocus}
               onBlur={handleDateBlur}
+              onKeyDown={(e) => {
+                if (e.key === 'Enter' || e.code === 'NumpadEnter') {
+                  e.preventDefault();
+                  e.currentTarget.blur();
+                }
+              }}
               onChange={(e) => {
-                setDateWarning(false);
+                clearDateWarning();
                 onFieldChange('date', formatDateInput(e.target.value, formData.date));
               }}
               placeholder="DD-MM-YYYY"
