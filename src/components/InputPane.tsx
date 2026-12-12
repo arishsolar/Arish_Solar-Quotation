@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Printer, Lock, ChevronDown, ChevronUp, RotateCcw } from 'lucide-react';
+import { Printer, Lock, ChevronDown, ChevronUp, RotateCcw, Download } from 'lucide-react';
 import { BankAccountId, QuotationFormData } from '../types';
 import { LOCKED_DEFAULTS } from '../data/defaults';
 import { CompanyLogo } from './CompanyLogo';
@@ -12,6 +12,8 @@ interface InputPaneProps {
   onBankSelect: (bankId: BankAccountId) => void;
   onResetSample: () => void;
   onPrint: () => void;
+  canInstall: boolean;
+  onInstall: () => void;
 }
 
 export const InputPane: React.FC<InputPaneProps> = ({
@@ -20,6 +22,8 @@ export const InputPane: React.FC<InputPaneProps> = ({
   onBankSelect,
   onResetSample,
   onPrint,
+  canInstall,
+  onInstall,
 }) => {
   const [defaultsExpanded, setDefaultsExpanded] = useState(false);
 
@@ -33,6 +37,17 @@ export const InputPane: React.FC<InputPaneProps> = ({
             <span className="studio-pill">Quotation Studio</span>
           </div>
           <div className="header-actions">
+            {canInstall && (
+              <button
+                type="button"
+                className="btn-install"
+                onClick={onInstall}
+                title="Install Arish Quotation Studio"
+              >
+                <Download size={14} />
+                <span>Install App</span>
+              </button>
+            )}
             <button
               type="button"
               className="btn-ghost"

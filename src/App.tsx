@@ -9,6 +9,7 @@ import {
   parseCurrencyNumber,
 } from './utils/currency';
 import { buildQuotationPdfTitle } from './utils/filename';
+import { usePwaInstall } from './hooks/usePwaInstall';
 
 const FORWARD_PRICING_FIELDS = new Set<keyof QuotationFormData>([
   'baseAmount',
@@ -20,6 +21,7 @@ const FORWARD_PRICING_FIELDS = new Set<keyof QuotationFormData>([
 export const App: React.FC = () => {
   const [formData, setFormData] = useState<QuotationFormData>(INITIAL_FORM_DATA);
   const [compactZoom, setCompactZoom] = useState<boolean>(false);
+  const { canInstall, promptInstall } = usePwaInstall();
   const originalTitleRef = useRef<string>(document.title);
   const restoreTimerRef = useRef<number | null>(null);
 
@@ -137,6 +139,8 @@ export const App: React.FC = () => {
         onBankSelect={handleBankSelect}
         onResetSample={handleResetSample}
         onPrint={handlePrint}
+        canInstall={canInstall}
+        onInstall={promptInstall}
       />
 
       <main className="preview-pane">
