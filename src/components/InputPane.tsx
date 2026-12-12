@@ -78,7 +78,6 @@ export const InputPane: React.FC<InputPaneProps> = ({
         <div className="brand-row">
           <div className="brand-logo-wrap">
             <CompanyLogo className="header-logo-img" />
-            <span className="studio-pill">Quotation Studio</span>
           </div>
           <div className="header-actions">
             {canInstall && (
