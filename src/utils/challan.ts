@@ -81,7 +81,7 @@ export function computeChallanSummary(items: DeliveryChallanItem[]): ChallanSumm
   totalIgst = round2(totalIgst);
   const totalTax = round2(totalCgst + totalSgst + totalIgst);
   const exactTotal = round2(subTotal + totalTax);
-  const grandTotal = Math.round(exactTotal);
+  const grandTotal = Math.floor(exactTotal);
   const roundOff = round2(grandTotal - exactTotal);
 
   return {
@@ -137,7 +137,7 @@ export function computeLumpSumSummary(data: DeliveryChallanFormData): LumpSumSum
 
   const totalTax = round2(totalCgst + totalSgst + totalSingleGst);
   const exactTotal = round2(subTotal + totalTax);
-  const grandTotal = Math.round(exactTotal);
+  const grandTotal = Math.floor(exactTotal);
   const roundOff = round2(grandTotal - exactTotal);
 
   return {

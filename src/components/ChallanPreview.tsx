@@ -310,10 +310,12 @@ export const ChallanPreview: React.FC<ChallanPreviewProps> = ({ data }) => {
                   <th>Total Tax</th>
                   <td className="tabular">{formatInrExact(summary.totalTax)}</td>
                 </tr>
-                <tr>
-                  <th>Rounded Off</th>
-                  <td className="tabular">{formatRoundOff(summary.roundOff)}</td>
-                </tr>
+                {Math.abs(summary.roundOff) >= 0.005 && (
+                  <tr>
+                    <th>Rounded Off</th>
+                    <td className="tabular">{formatRoundOff(summary.roundOff)}</td>
+                  </tr>
+                )}
                 <tr className="total-grand-row">
                   <th>Grand Total</th>
                   <td className="tabular">{formatInrExact(summary.grandTotal)}</td>
