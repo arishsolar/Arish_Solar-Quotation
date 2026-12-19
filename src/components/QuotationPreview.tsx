@@ -27,10 +27,13 @@ export const QuotationPreview: React.FC<QuotationPreviewProps> = ({ data }) => {
   const hasDiscount = discNum > 0;
   const sgstRate = Math.max(0, parseCurrencyNumber(data.sgstPercent) ?? 0);
   const cgstRate = Math.max(0, parseCurrencyNumber(data.cgstPercent) ?? 0);
+  const singleGstRate = Math.max(0, parseCurrencyNumber(data.singleGstPercent) ?? 0);
 
   const taxableValue = baseNum !== null ? Math.max(0, baseNum - discNum) : null;
   const sgstAmount = taxableValue !== null ? Math.round(taxableValue * (sgstRate / 100)) : null;
   const cgstAmount = taxableValue !== null ? Math.round(taxableValue * (cgstRate / 100)) : null;
+  const singleGstAmount =
+    taxableValue !== null ? Math.round(taxableValue * (singleGstRate / 100)) : null;
 
   const formattedBase = formatInr(data.baseAmount) || '—';
   const formattedDiscount = formatInr(discNum);
@@ -107,8 +110,14 @@ export const QuotationPreview: React.FC<QuotationPreviewProps> = ({ data }) => {
           </div>
           <div className="party-meta-row">
             <span>
+              <strong>Phone:</strong>{' '}
+              <span className="tabular">{LOCKED_DEFAULTS.phone}</span>
+            </span>{' '}
+            <span>
               <strong>Email:</strong> {LOCKED_DEFAULTS.email}
             </span>
+          </div>
+          <div className="party-meta-row" style={{ marginTop: 3 }}>
             <span>
               <strong>GSTIN:</strong>{' '}
               <span className="mono">{LOCKED_DEFAULTS.gstin}</span>
@@ -203,18 +212,29 @@ export const QuotationPreview: React.FC<QuotationPreviewProps> = ({ data }) => {
                   {taxableValue !== null ? formatInr(taxableValue) : '—'}
                 </td>
               </tr>
-              <tr>
-                <th>SGST ({data.sgstPercent || '2.5%'})</th>
-                <td className="tabular">
-                  {sgstAmount !== null ? formatInr(sgstAmount) : 'Included'}
-                </td>
-              </tr>
-              <tr>
-                <th>CGST ({data.cgstPercent || '2.5%'})</th>
-                <td className="tabular">
-                  {cgstAmount !== null ? formatInr(cgstAmount) : 'Included'}
-                </td>
-              </tr>
+              {data.gstMode === 'single' ? (
+                <tr>
+                  <th>GST ({data.singleGstPercent || '8.9%'})</th>
+                  <td className="tabular">
+                    {singleGstAmount !== null ? formatInr(singleGstAmount) : 'Included'}
+                  </td>
+                </tr>
+              ) : (
+                <>
+                  <tr>
+                    <th>SGST ({data.sgstPercent || '2.5%'})</th>
+                    <td className="tabular">
+                      {sgstAmount !== null ? formatInr(sgstAmount) : 'Included'}
+                    </td>
+                  </tr>
+                  <tr>
+                    <th>CGST ({data.cgstPercent || '2.5%'})</th>
+                    <td className="tabular">
+                      {cgstAmount !== null ? formatInr(cgstAmount) : 'Included'}
+                    </td>
+                  </tr>
+                </>
+              )}
               <tr className="total-grand-row">
                 <th>Total Amount</th>
                 <td className="tabular">{formattedTotal}</td>

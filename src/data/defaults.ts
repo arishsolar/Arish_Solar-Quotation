@@ -1,4 +1,9 @@
-import { LockedCompanyDefaults, QuotationFormData } from '../types';
+import {
+  DeliveryChallanFormData,
+  DeliveryChallanItem,
+  LockedCompanyDefaults,
+  QuotationFormData,
+} from '../types';
 import { getTodayDateDDMMYYYY } from '../utils/formatters';
 
 export const LOCKED_DEFAULTS: LockedCompanyDefaults = {
@@ -8,7 +13,7 @@ export const LOCKED_DEFAULTS: LockedCompanyDefaults = {
   addressLine2: 'West Bengal, Pincode - 734004',
   gstin: '19ABFCA4919F1ZM',
   pan: 'ABFCA4919F',
-  phone: '+91 98320 00000',
+  phone: '+91 89725 72308',
   email: 'info@arishsolar.in',
   bankName: 'CANARA BANK',
   bankAccountNo: '120040240067',
@@ -27,6 +32,8 @@ export const INITIAL_FORM_DATA: QuotationFormData = {
   bomDetails: '',
   baseAmount: '',
   discount: '',
+  gstMode: 'split',
+  singleGstPercent: '8.9%',
   sgstPercent: '2.5%',
   cgstPercent: '2.5%',
   totalAmount: '',
@@ -40,4 +47,43 @@ export const INITIAL_FORM_DATA: QuotationFormData = {
     ifsc: 'IOBA0003251',
     branch: 'STATION FEEDER ROAD',
   },
+};
+
+export const CHALLAN_TYPE_PRESETS = [
+  'Supply of Goods',
+  'Job work',
+  'For Installation / Site',
+  'Returnable',
+  'Sales Return',
+];
+
+export function createEmptyChallanItem(id?: string): DeliveryChallanItem {
+  return {
+    id: id ?? `item-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
+    description: '',
+    hsnSac: '',
+    qty: '1',
+    pricePerItem: '',
+    cgstRate: '2.5%',
+    sgstRate: '2.5%',
+    igstRate: '0%',
+  };
+}
+
+export const INITIAL_CHALLAN_DATA: DeliveryChallanFormData = {
+  challanNo: 'DC-001',
+  challanDate: getTodayDateDDMMYYYY(),
+  orderDate: getTodayDateDDMMYYYY(),
+  dispatchDate: getTodayDateDDMMYYYY(),
+  refNo: '',
+  challanType: 'Supply of Goods',
+  placeOfSupply: 'West Bengal (19)',
+  consigneeName: '',
+  consigneeAddress: '',
+  consigneePhone: '+91 ',
+  consigneeGstin: '',
+  showPricing: true,
+  showIgst: false,
+  items: [createEmptyChallanItem('item-1')],
+  notes: '',
 };

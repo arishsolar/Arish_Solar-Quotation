@@ -24,3 +24,19 @@ export function buildQuotationPdfTitle(consumerName: string, date: string): stri
   const cleanDate = sanitizeFilenamePart(date) || getTodayFormatted();
   return `${cleanClientName} - Quotation on ${cleanDate}`;
 }
+
+/**
+ * Builds a clean PDF document title for Delivery Challan:
+ * "<Client Name> - Delivery Challan (<DC-001>) on <Date>".
+ */
+export function buildChallanPdfTitle(
+  consigneeName: string,
+  challanNo: string,
+  challanDate: string,
+): string {
+  const cleanClientName = sanitizeFilenamePart(consigneeName) || 'Delivery Challan';
+  const cleanNo = sanitizeFilenamePart(challanNo);
+  const cleanDate = sanitizeFilenamePart(challanDate) || getTodayFormatted();
+  const label = cleanNo ? `Delivery Challan (${cleanNo})` : 'Delivery Challan';
+  return `${cleanClientName} - ${label} on ${cleanDate}`;
+}

@@ -963,6 +963,576 @@ body {
   color: var(--brand-navy);
 }
 
+/* ==================== MODE SWITCHER ==================== */
+.mode-switcher {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 4px;
+  margin-top: 10px;
+  padding: 3px;
+  background: var(--surface-desk);
+  border: 1px solid var(--border-crisp);
+  border-radius: 5px;
+}
+
+.mode-tab {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 6px 10px;
+  font-family: inherit;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--ink-secondary);
+  background: transparent;
+  border: 1px solid transparent;
+  border-radius: 3px;
+  cursor: pointer;
+  transition: all 0.14s ease;
+}
+
+.mode-tab:hover {
+  color: var(--brand-navy);
+}
+
+.mode-tab.is-active {
+  color: #ffffff;
+  background: var(--brand-navy);
+  border-color: var(--brand-navy);
+  box-shadow: 0 1px 3px rgba(7, 37, 84, 0.2);
+}
+
+.mode-tab:focus-visible {
+  outline: 2px solid var(--brand-blue);
+  outline-offset: 1px;
+}
+
+/* ==================== CHALLAN INPUT CONTROLS ==================== */
+.field-grid-3 {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 7px;
+}
+
+.btn-copy-inline,
+.btn-add-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 3px 8px;
+  font-family: inherit;
+  font-size: 11px;
+  font-weight: 600;
+  border-radius: 3px;
+  cursor: pointer;
+  transition: background-color 0.12s ease, border-color 0.12s ease;
+}
+
+.btn-copy-inline {
+  color: var(--brand-blue);
+  background: var(--brand-blue-tint);
+  border: 1px solid #bfdbfe;
+}
+
+.btn-copy-inline:hover {
+  background: #dbeafe;
+  border-color: var(--brand-blue);
+}
+
+.btn-add-item {
+  color: #2f6100;
+  background: var(--brand-green-tint);
+  border: 1px solid #a7d972;
+}
+
+.btn-add-item:hover {
+  background: #e6f5d0;
+  border-color: var(--brand-green);
+}
+
+.challan-options-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 14px;
+  padding: 4px 2px 2px;
+}
+
+.inline-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 11.5px;
+  font-weight: 600;
+  color: var(--ink-secondary);
+  cursor: pointer;
+  user-select: none;
+}
+
+.inline-toggle input[type='checkbox'] {
+  accent-color: var(--brand-navy);
+  width: 14px;
+  height: 14px;
+  cursor: pointer;
+}
+
+.dc-items-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.dc-item-card {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  padding: 9px 10px;
+  background: var(--surface-subtle);
+  border: 1px solid var(--border-crisp);
+  border-left: 3px solid var(--brand-green);
+  border-radius: 4px;
+}
+
+.dc-item-card-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.dc-item-index {
+  font-size: 11px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--brand-navy);
+}
+
+.dc-item-taxable {
+  margin-left: auto;
+  font-size: 11px;
+  color: var(--ink-muted);
+}
+
+.dc-item-taxable strong {
+  color: var(--brand-navy);
+}
+
+.btn-remove-item {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 3px 5px;
+  color: #b91c1c;
+  background: #fef2f2;
+  border: 1px solid #fecaca;
+  border-radius: 3px;
+  cursor: pointer;
+}
+
+.btn-remove-item:hover {
+  background: #fee2e2;
+  border-color: #ef4444;
+}
+
+.dc-live-summary {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 6px;
+  padding: 8px;
+  background: var(--surface-subtle);
+  border: 1px solid var(--border-subtle);
+  border-radius: 4px;
+}
+
+.dc-live-summary > div {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+}
+
+.dc-live-summary span {
+  font-size: 10px;
+  font-weight: 600;
+  text-transform: uppercase;
+  color: var(--ink-muted);
+}
+
+.dc-live-summary strong {
+  font-size: 12px;
+  color: var(--brand-navy);
+}
+
+.dc-live-summary .dc-live-grand strong {
+  color: #c2410c;
+}
+
+/* ==================== DELIVERY CHALLAN A4 SHEET ==================== */
+.dc-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 16px;
+  padding-bottom: 10px;
+  border-bottom: 2px solid var(--brand-navy);
+  margin-bottom: 10px;
+}
+
+.dc-brand-block {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 3px;
+}
+
+.dc-logo-img {
+  height: 52px;
+}
+
+.dc-company-tagline {
+  font-size: 7.5pt;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--brand-blue);
+  padding-left: 2px;
+}
+
+.dc-doc-badge {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+}
+
+.dc-doc-badge .qt-doc-type {
+  margin-bottom: 5px;
+}
+
+.dc-no-pill {
+  font-size: 9pt;
+  font-weight: 700;
+  color: var(--brand-navy);
+  background: var(--brand-blue-tint);
+  border: 1px solid #bfdbfe;
+  padding: 2px 9px;
+  display: inline-block;
+}
+
+.dc-ref-line {
+  margin-top: 3px;
+  font-size: 7.8pt;
+  color: var(--ink-secondary);
+}
+
+/* Dispatch Dates & Type Ribbon */
+.dc-meta-strip {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  border: 1px solid var(--border-crisp);
+  background: var(--surface-subtle);
+  margin-bottom: 10px;
+}
+
+.dc-meta-cell {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 6px 10px;
+  border-right: 1px solid var(--border-crisp);
+}
+
+.dc-meta-cell:last-child {
+  border-right: none;
+}
+
+.dc-meta-label {
+  font-size: 6.8pt;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--ink-muted);
+}
+
+.dc-meta-value {
+  font-size: 8.8pt;
+  font-weight: 700;
+  color: var(--brand-navy);
+}
+
+.dc-type-badge {
+  display: inline-flex;
+  align-self: flex-start;
+  padding: 1px 7px;
+  font-size: 7.6pt;
+  font-weight: 700;
+  color: #3f7a00;
+  background: var(--brand-green-tint);
+  border: 1px solid #b5de86;
+  border-radius: 2px;
+}
+
+.dc-pos-row {
+  margin-top: 4px;
+  font-size: 8pt;
+  color: var(--ink-secondary);
+}
+
+/* Delivery Challan Multi-Column GST Table */
+.dc-table-wrap {
+  margin-bottom: 12px;
+}
+
+.dc-items-table {
+  width: 100%;
+  border-collapse: collapse;
+  border: 1px solid var(--brand-navy);
+  font-size: 8pt;
+}
+
+.dc-items-table th {
+  background: var(--brand-navy);
+  color: #ffffff;
+  font-size: 7.2pt;
+  font-weight: 600;
+  text-align: center;
+  padding: 4.5px 4px;
+  border: 1px solid #1e3a6d;
+  line-height: 1.25;
+}
+
+.dc-items-table .dc-subhead-row th {
+  background: #103570;
+  font-size: 6.6pt;
+  font-weight: 600;
+  padding: 3px 3px;
+  color: #e2e8f0;
+}
+
+.dc-items-table td {
+  padding: 6px 5px;
+  border: 1px solid var(--border-crisp);
+  vertical-align: top;
+  font-size: 7.9pt;
+  color: var(--ink-primary);
+}
+
+.dc-items-table tbody tr:nth-child(even) {
+  background: #f8fafc;
+}
+
+.dc-col-sl {
+  width: 24px;
+  text-align: center !important;
+}
+
+.dc-col-desc {
+  text-align: left !important;
+}
+
+.dc-item-title {
+  font-weight: 600;
+  color: var(--brand-navy);
+}
+
+.dc-col-hsn {
+  width: 60px;
+  text-align: center !important;
+  font-size: 7.4pt !important;
+  color: var(--ink-secondary);
+}
+
+.dc-col-qty {
+  width: 34px;
+  text-align: center !important;
+}
+
+.dc-col-qty-wide {
+  width: 82px;
+  text-align: center !important;
+  font-weight: 700;
+}
+
+.dc-col-rate {
+  width: 58px;
+  text-align: right !important;
+}
+
+.dc-col-taxable {
+  width: 68px;
+  text-align: right !important;
+  font-weight: 600;
+  color: var(--brand-navy);
+}
+
+.dc-col-tax-rate {
+  width: 34px;
+  text-align: right !important;
+  font-size: 7.3pt !important;
+  color: var(--ink-secondary);
+}
+
+.dc-col-tax-amt {
+  width: 52px;
+  text-align: right !important;
+  font-size: 7.5pt !important;
+}
+
+.dc-items-table.has-igst {
+  font-size: 7.4pt;
+}
+
+.dc-items-table.has-igst td {
+  padding: 5px 3.5px;
+  font-size: 7.2pt;
+}
+
+.dc-items-table.has-igst .dc-col-hsn {
+  width: 52px;
+  font-size: 6.9pt !important;
+}
+
+.dc-items-table.has-igst .dc-col-rate {
+  width: 50px;
+}
+
+.dc-items-table.has-igst .dc-col-taxable {
+  width: 58px;
+}
+
+.dc-items-table.has-igst .dc-col-tax-rate {
+  width: 29px;
+  font-size: 6.8pt !important;
+}
+
+.dc-items-table.has-igst .dc-col-tax-amt {
+  width: 44px;
+  font-size: 6.9pt !important;
+}
+
+.dc-qty-total-row td {
+  background: var(--brand-blue-tint) !important;
+  border-top: 2px solid var(--brand-navy);
+  font-weight: 700;
+  color: var(--brand-navy);
+}
+
+.dc-qty-total-label {
+  text-align: right !important;
+  padding-right: 10px !important;
+}
+
+/* Bottom Summary Split */
+.dc-summary-split {
+  display: grid;
+  grid-template-columns: 1.18fr 0.82fr;
+  gap: 10px;
+  margin-bottom: 12px;
+  break-inside: avoid;
+  page-break-inside: avoid;
+}
+
+.dc-notes-words {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.dc-words-compact {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin-bottom: 0;
+  font-size: 8.1pt;
+}
+
+.dc-words-label {
+  font-size: 6.9pt;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: #c2410c;
+  margin-right: 0;
+}
+
+.dc-notes-box {
+  border: 1px solid var(--border-crisp);
+  border-left: 3px solid var(--brand-blue);
+  background: var(--surface-subtle);
+  padding: 8px 10px;
+  flex: 1;
+}
+
+.dc-notes-full {
+  margin-bottom: 14px;
+}
+
+.dc-totals-box {
+  align-self: start;
+}
+
+.dc-tax-subrow th,
+.dc-tax-subrow td {
+  font-size: 7.9pt;
+  padding: 3px 9px;
+  color: var(--ink-muted);
+}
+
+/* Declaration & Dual Signatures Footer */
+.dc-footer {
+  margin-top: auto;
+  padding-top: 10px;
+  border-top: 1px solid var(--border-crisp);
+  break-inside: avoid;
+  page-break-inside: avoid;
+}
+
+.dc-declaration {
+  font-size: 7.5pt;
+  font-style: italic;
+  color: var(--ink-muted);
+  margin-bottom: 10px;
+}
+
+.dc-signatures-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 24px;
+  align-items: end;
+  margin-bottom: 10px;
+}
+
+.dc-receiver-sign {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  font-size: 8.4pt;
+}
+
+.dc-sign-space {
+  height: 52px;
+}
+
+.dc-sign-line {
+  width: 78%;
+  border-bottom: 1px solid var(--ink-secondary);
+  margin-bottom: 5px;
+}
+
+.dc-sign-caption {
+  font-size: 7.2pt;
+  color: var(--ink-muted);
+}
+
+.dc-bottom-brand {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 6px;
+  padding-top: 7px;
+  border-top: 1px solid var(--border-subtle);
+  font-size: 7.2pt;
+  font-weight: 500;
+  color: var(--ink-muted);
+}
+
 /* ==================== RESPONSIVE STACKING ==================== */
 @media (max-width: 1024px) {
   .app-shell {

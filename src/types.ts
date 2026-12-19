@@ -1,4 +1,8 @@
+export type DocumentMode = 'quotation' | 'challan';
+
 export type BankAccountId = 'primary' | 'secondary';
+
+export type QuotationGstMode = 'split' | 'single';
 
 export interface SecondaryBankDetails {
   accountName: string;
@@ -6,6 +10,44 @@ export interface SecondaryBankDetails {
   accountNo: string;
   ifsc: string;
   branch: string;
+}
+
+export interface DeliveryChallanItem {
+  id: string;
+  description: string;
+  hsnSac: string;
+  qty: string;
+  pricePerItem: string;
+  cgstRate: string;
+  sgstRate: string;
+  igstRate: string;
+}
+
+export interface DeliveryChallanFormData {
+  // Document Metadata
+  challanNo: string;
+  challanDate: string;
+  orderDate: string;
+  dispatchDate: string;
+  refNo: string;
+  challanType: string;
+  placeOfSupply: string;
+
+  // Bill To / Consignee
+  consigneeName: string;
+  consigneeAddress: string;
+  consigneePhone: string;
+  consigneeGstin: string;
+
+  // Display options
+  showPricing: boolean;
+  showIgst: boolean;
+
+  // Items
+  items: DeliveryChallanItem[];
+
+  // Footer Notes
+  notes: string;
 }
 
 export interface QuotationFormData {
@@ -22,6 +64,8 @@ export interface QuotationFormData {
   bomDetails: string;
   baseAmount: string;
   discount: string;
+  gstMode: QuotationGstMode;
+  singleGstPercent: string;
   sgstPercent: string;
   cgstPercent: string;
   totalAmount: string;

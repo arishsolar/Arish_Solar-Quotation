@@ -1,15 +1,19 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { Printer, Download } from 'lucide-react';
-import { BankAccountId, QuotationFormData } from '../types';
+import { BankAccountId, DocumentMode, QuotationFormData, QuotationGstMode } from '../types';
 import { LOCKED_DEFAULTS } from '../data/defaults';
 import { CompanyLogo } from './CompanyLogo';
+import { ModeSwitcher } from './ModeSwitcher';
 import { CurrencyInput } from './CurrencyInput';
 import { PercentInput } from './PercentInput';
 import { formatDateInput, formatIndianPhone, getTodayDateDDMMYYYY } from '../utils/formatters';
 
 interface InputPaneProps {
+  activeMode: DocumentMode;
+  onModeChange: (mode: DocumentMode) => void;
   formData: QuotationFormData;
   onFieldChange: (field: keyof QuotationFormData, value: string) => void;
+  onGstModeChange: (gstMode: QuotationGstMode) => void;
   onBankSelect: (bankId: BankAccountId) => void;
   onPrint: () => void;
   canInstall: boolean;
@@ -17,8 +21,11 @@ interface InputPaneProps {
 }
 
 export const InputPane: React.FC<InputPaneProps> = ({
+  activeMode,
+  onModeChange,
   formData,
   onFieldChange,
+  onGstModeChange,
   onBankSelect,
   onPrint,
   canInstall,
@@ -97,6 +104,7 @@ export const InputPane: React.FC<InputPaneProps> = ({
             </button>
           </div>
         </div>
+        <ModeSwitcher activeMode={activeMode} onModeChange={onModeChange} />
       </header>
 
       {/* Scrollable Fast Input Form (Reorganized for Fast Backend Scanning) */}
@@ -265,26 +273,62 @@ export const InputPane: React.FC<InputPaneProps> = ({
             </div>
           </div>
 
-          <div className="field-grid-2">
-            <div className="field-group">
-              <label htmlFor="sgstPercent">SGST %</label>
-              <PercentInput
-                id="sgstPercent"
-                value={formData.sgstPercent}
-                onChange={(val) => onFieldChange('sgstPercent', val)}
-                placeholder="2.5%"
-              />
-            </div>
-            <div className="field-group">
-              <label htmlFor="cgstPercent">CGST %</label>
-              <PercentInput
-                id="cgstPercent"
-                value={formData.cgstPercent}
-                onChange={(val) => onFieldChange('cgstPercent', val)}
-                placeholder="2.5%"
-              />
+          <div className="field-group">
+            <label>GST Mode</label>
+            <div className="bank-toggle" role="radiogroup" aria-label="Quotation GST Mode">
+              <button
+                type="button"
+                role="radio"
+                aria-checked={formData.gstMode === 'split'}
+                className={`bank-toggle-btn ${formData.gstMode === 'split' ? 'is-active' : ''}`}
+                onClick={() => onGstModeChange('split')}
+              >
+                Split (SGST + CGST)
+              </button>
+              <button
+                type="button"
+                role="radio"
+                aria-checked={formData.gstMode === 'single'}
+                className={`bank-toggle-btn ${formData.gstMode === 'single' ? 'is-active' : ''}`}
+                onClick={() => onGstModeChange('single')}
+              >
+                Single GST
+              </button>
             </div>
           </div>
+
+          {formData.gstMode === 'split' ? (
+            <div className="field-grid-2">
+              <div className="field-group">
+                <label htmlFor="sgstPercent">SGST %</label>
+                <PercentInput
+                  id="sgstPercent"
+                  value={formData.sgstPercent}
+                  onChange={(val) => onFieldChange('sgstPercent', val)}
+                  placeholder="2.5%"
+                />
+              </div>
+              <div className="field-group">
+                <label htmlFor="cgstPercent">CGST %</label>
+                <PercentInput
+                  id="cgstPercent"
+                  value={formData.cgstPercent}
+                  onChange={(val) => onFieldChange('cgstPercent', val)}
+                  placeholder="2.5%"
+                />
+              </div>
+            </div>
+          ) : (
+            <div className="field-group">
+              <label htmlFor="singleGstPercent">GST % (Single Rate)</label>
+              <PercentInput
+                id="singleGstPercent"
+                value={formData.singleGstPercent}
+                onChange={(val) => onFieldChange('singleGstPercent', val)}
+                placeholder="8.9%"
+              />
+            </div>
+          )}
 
           <div className="field-group">
             <label htmlFor="totalAmount">Total Amount (Incl. GST)</label>

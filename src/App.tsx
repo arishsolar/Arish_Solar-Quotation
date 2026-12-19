@@ -1,29 +1,113 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
-import { BankAccountId, QuotationFormData } from './types';
-import { INITIAL_FORM_DATA } from './data/defaults';
+import {
+  BankAccountId,
+  DeliveryChallanFormData,
+  DeliveryChallanItem,
+  DocumentMode,
+  QuotationFormData,
+  QuotationGstMode,
+} from './types';
+import {
+  createEmptyChallanItem,
+  INITIAL_CHALLAN_DATA,
+  INITIAL_FORM_DATA,
+} from './data/defaults';
 import { InputPane } from './components/InputPane';
 import { QuotationPreview } from './components/QuotationPreview';
+import { ChallanInputPane } from './components/ChallanInputPane';
+import { ChallanPreview } from './components/ChallanPreview';
 import {
   formatCleanNumeric,
   numberToIndianWords,
   parseCurrencyNumber,
 } from './utils/currency';
-import { buildQuotationPdfTitle } from './utils/filename';
+import { buildChallanPdfTitle, buildQuotationPdfTitle } from './utils/filename';
 import { usePwaInstall } from './hooks/usePwaInstall';
 
 const FORWARD_PRICING_FIELDS = new Set<keyof QuotationFormData>([
   'baseAmount',
   'discount',
+  'singleGstPercent',
   'sgstPercent',
   'cgstPercent',
 ]);
+
+function recalculateForwardTotals(next: QuotationFormData): QuotationFormData {
+  const parsedBase = parseCurrencyNumber(next.baseAmount);
+  if (parsedBase === null) {
+    next.totalAmount = '';
+    next.amountInWords = '';
+    return next;
+  }
+
+  const baseNum = Math.round(parsedBase);
+  const discNum = Math.max(0, Math.round(parseCurrencyNumber(next.discount) ?? 0));
+  const taxableValue = Math.max(0, baseNum - discNum);
+
+  let totalTax = 0;
+  if (next.gstMode === 'single') {
+    const singleRate = Math.max(0, parseCurrencyNumber(next.singleGstPercent) ?? 0);
+    totalTax = Math.round(taxableValue * (singleRate / 100));
+  } else {
+    const sgstRate = Math.max(0, parseCurrencyNumber(next.sgstPercent) ?? 0);
+    const cgstRate = Math.max(0, parseCurrencyNumber(next.cgstPercent) ?? 0);
+    totalTax =
+      Math.round(taxableValue * (sgstRate / 100)) +
+      Math.round(taxableValue * (cgstRate / 100));
+  }
+
+  const total = taxableValue + totalTax;
+  next.totalAmount = formatCleanNumeric(total);
+  next.amountInWords = numberToIndianWords(total);
+  return next;
+}
+
+function recalculateReverseTotals(next: QuotationFormData): QuotationFormData {
+  const parsedTotal = parseCurrencyNumber(next.totalAmount);
+  if (parsedTotal === null) {
+    next.baseAmount = '';
+    next.amountInWords = '';
+    return next;
+  }
+
+  const totalNum = Math.round(parsedTotal);
+  let totalTax = 0;
+
+  if (next.gstMode === 'single') {
+    const singleRate = Math.max(0, parseCurrencyNumber(next.singleGstPercent) ?? 0);
+    const rawTaxable = totalNum / (1 + singleRate / 100);
+    totalTax = Math.round(rawTaxable * (singleRate / 100));
+  } else {
+    const sgstRate = Math.max(0, parseCurrencyNumber(next.sgstPercent) ?? 0);
+    const cgstRate = Math.max(0, parseCurrencyNumber(next.cgstPercent) ?? 0);
+    const rawTaxable = totalNum / (1 + (sgstRate + cgstRate) / 100);
+    totalTax =
+      Math.round(rawTaxable * (sgstRate / 100)) +
+      Math.round(rawTaxable * (cgstRate / 100));
+  }
+
+  const taxableValue = Math.max(0, totalNum - totalTax);
+  const rawDiscount = Math.max(0, Math.round(parseCurrencyNumber(next.discount) ?? 0));
+  const effectiveDiscount = Math.min(rawDiscount, taxableValue);
+
+  if (rawDiscount > taxableValue) {
+    next.discount = formatCleanNumeric(effectiveDiscount);
+  }
+
+  next.baseAmount = formatCleanNumeric(taxableValue + effectiveDiscount);
+  next.amountInWords = numberToIndianWords(totalNum);
+  return next;
+}
 
 const MIN_PANE_WIDTH = 360;
 const MAX_PANE_WIDTH = 680;
 const DEFAULT_PANE_WIDTH = 460;
 
 export const App: React.FC = () => {
+  const [activeMode, setActiveMode] = useState<DocumentMode>('quotation');
   const [formData, setFormData] = useState<QuotationFormData>(INITIAL_FORM_DATA);
+  const [challanData, setChallanData] =
+    useState<DeliveryChallanFormData>(INITIAL_CHALLAN_DATA);
   const [zoomScale, setZoomScale] = useState<number>(1);
   const [paneWidth, setPaneWidth] = useState<number>(DEFAULT_PANE_WIDTH);
   const [isResizing, setIsResizing] = useState<boolean>(false);
@@ -37,8 +121,22 @@ export const App: React.FC = () => {
       window.clearTimeout(restoreTimerRef.current);
       restoreTimerRef.current = null;
     }
-    document.title = buildQuotationPdfTitle(formData.consumerName, formData.date);
-  }, [formData.consumerName, formData.date]);
+    document.title =
+      activeMode === 'challan'
+        ? buildChallanPdfTitle(
+            challanData.consigneeName,
+            challanData.challanNo,
+            challanData.challanDate,
+          )
+        : buildQuotationPdfTitle(formData.consumerName, formData.date);
+  }, [
+    activeMode,
+    challanData.challanDate,
+    challanData.challanNo,
+    challanData.consigneeName,
+    formData.consumerName,
+    formData.date,
+  ]);
 
   const restoreTitle = useCallback(() => {
     if (restoreTimerRef.current !== null) {
@@ -64,59 +162,31 @@ export const App: React.FC = () => {
         [field]: value,
       };
 
-      const sgstRate = Math.max(0, parseCurrencyNumber(next.sgstPercent) ?? 0);
-      const cgstRate = Math.max(0, parseCurrencyNumber(next.cgstPercent) ?? 0);
-
-      // Forward calculation: Base / Discount / SGST % / CGST % -> Whole-rupee Total & Amount in Words
       if (FORWARD_PRICING_FIELDS.has(field)) {
-        const parsedBase = parseCurrencyNumber(next.baseAmount);
-        if (parsedBase === null) {
-          next.totalAmount = '';
-          next.amountInWords = '';
-          return next;
-        }
-
-        const baseNum = Math.round(parsedBase);
-        const discNum = Math.max(0, Math.round(parseCurrencyNumber(next.discount) ?? 0));
-        const taxableValue = Math.max(0, baseNum - discNum);
-        const sgstAmount = Math.round(taxableValue * (sgstRate / 100));
-        const cgstAmount = Math.round(taxableValue * (cgstRate / 100));
-        const total = taxableValue + sgstAmount + cgstAmount;
-
-        next.totalAmount = formatCleanNumeric(total);
-        next.amountInWords = numberToIndianWords(total);
-        return next;
+        return recalculateForwardTotals(next);
       }
 
-      // Reverse calculation: Total Amount (Incl. GST) -> Whole-rupee reconciled Base Amount & Words
       if (field === 'totalAmount') {
-        const parsedTotal = parseCurrencyNumber(next.totalAmount);
-        if (parsedTotal === null) {
-          next.baseAmount = '';
-          next.amountInWords = '';
-          return next;
-        }
-
-        const totalNum = Math.round(parsedTotal);
-        const totalTaxRate = (sgstRate + cgstRate) / 100;
-        const rawTaxable = totalNum / (1 + totalTaxRate);
-        const sgstAmount = Math.round(rawTaxable * (sgstRate / 100));
-        const cgstAmount = Math.round(rawTaxable * (cgstRate / 100));
-        const taxableValue = Math.max(0, totalNum - sgstAmount - cgstAmount);
-
-        const rawDiscount = Math.max(0, Math.round(parseCurrencyNumber(next.discount) ?? 0));
-        const effectiveDiscount = Math.min(rawDiscount, taxableValue);
-
-        if (rawDiscount > taxableValue) {
-          next.discount = formatCleanNumeric(effectiveDiscount);
-        }
-
-        const baseAmount = taxableValue + effectiveDiscount;
-        next.baseAmount = formatCleanNumeric(baseAmount);
-        next.amountInWords = numberToIndianWords(totalNum);
-        return next;
+        return recalculateReverseTotals(next);
       }
 
+      return next;
+    });
+  };
+
+  const handleGstModeChange = (gstMode: QuotationGstMode) => {
+    setFormData((prev) => {
+      const next: QuotationFormData = {
+        ...prev,
+        gstMode,
+      };
+
+      if (parseCurrencyNumber(next.baseAmount) !== null) {
+        return recalculateForwardTotals(next);
+      }
+      if (parseCurrencyNumber(next.totalAmount) !== null) {
+        return recalculateReverseTotals(next);
+      }
       return next;
     });
   };
@@ -177,6 +247,59 @@ export const App: React.FC = () => {
     }));
   };
 
+  const handleChallanFieldChange = <K extends keyof DeliveryChallanFormData>(
+    field: K,
+    value: DeliveryChallanFormData[K],
+  ) => {
+    setChallanData((prev) => ({
+      ...prev,
+      [field]: value,
+    }));
+  };
+
+  const handleChallanItemChange = (
+    itemId: string,
+    field: keyof DeliveryChallanItem,
+    value: string,
+  ) => {
+    setChallanData((prev) => ({
+      ...prev,
+      items: prev.items.map((item) =>
+        item.id === itemId ? { ...item, [field]: value } : item,
+      ),
+    }));
+  };
+
+  const handleAddChallanItem = () => {
+    setChallanData((prev) => ({
+      ...prev,
+      items: [...prev.items, createEmptyChallanItem()],
+    }));
+  };
+
+  const handleRemoveChallanItem = (itemId: string) => {
+    setChallanData((prev) => ({
+      ...prev,
+      items: prev.items.length > 1 ? prev.items.filter((item) => item.id !== itemId) : prev.items,
+    }));
+  };
+
+  const handleCopyCustomerFromQuotation = () => {
+    setChallanData((prev) => ({
+      ...prev,
+      consigneeName: formData.consumerName,
+      consigneePhone: formData.contactNo,
+      consigneeAddress: formData.consumerAddress,
+      consigneeGstin: formData.consumerGstin,
+    }));
+  };
+
+  const hasQuotationCustomer = Boolean(
+    formData.consumerName.trim() ||
+      formData.consumerAddress.trim() ||
+      formData.consumerGstin.trim(),
+  );
+
   const handlePrint = () => {
     applyPrintTitle();
     window.print();
@@ -188,14 +311,34 @@ export const App: React.FC = () => {
       className={`app-shell ${isResizing ? 'is-resizing' : ''}`}
       style={{ '--pane-width': `${paneWidth}px` } as React.CSSProperties}
     >
-      <InputPane
-        formData={formData}
-        onFieldChange={handleFieldChange}
-        onBankSelect={handleBankSelect}
-        onPrint={handlePrint}
-        canInstall={canInstall}
-        onInstall={promptInstall}
-      />
+      {activeMode === 'quotation' ? (
+        <InputPane
+          activeMode={activeMode}
+          onModeChange={setActiveMode}
+          formData={formData}
+          onFieldChange={handleFieldChange}
+          onGstModeChange={handleGstModeChange}
+          onBankSelect={handleBankSelect}
+          onPrint={handlePrint}
+          canInstall={canInstall}
+          onInstall={promptInstall}
+        />
+      ) : (
+        <ChallanInputPane
+          activeMode={activeMode}
+          onModeChange={setActiveMode}
+          challanData={challanData}
+          onFieldChange={handleChallanFieldChange}
+          onItemChange={handleChallanItemChange}
+          onAddItem={handleAddChallanItem}
+          onRemoveItem={handleRemoveChallanItem}
+          onCopyFromQuotation={handleCopyCustomerFromQuotation}
+          hasQuotationCustomer={hasQuotationCustomer}
+          onPrint={handlePrint}
+          canInstall={canInstall}
+          onInstall={promptInstall}
+        />
+      )}
 
       <div
         className="pane-resizer no-print"
@@ -213,7 +356,12 @@ export const App: React.FC = () => {
           <div className="preview-status">
             <span className="status-indicator" />
             <span>
-              Live A4 Preview — <strong>Quotation (210 × 297 mm)</strong>
+              Live A4 Preview —{' '}
+              <strong>
+                {activeMode === 'quotation'
+                  ? 'Quotation (210 × 297 mm)'
+                  : 'Delivery Challan (210 × 297 mm)'}
+              </strong>
             </span>
           </div>
           <div className="preview-zoom-controls">
@@ -240,7 +388,11 @@ export const App: React.FC = () => {
           className="preview-desk"
           style={{ '--preview-zoom': zoomScale } as React.CSSProperties}
         >
-          <QuotationPreview data={formData} />
+          {activeMode === 'quotation' ? (
+            <QuotationPreview data={formData} />
+          ) : (
+            <ChallanPreview data={challanData} />
+          )}
         </div>
       </main>
     </div>
