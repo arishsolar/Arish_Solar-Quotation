@@ -21,8 +21,10 @@ import {
   numberToIndianWords,
   parseCurrencyNumber,
 } from './utils/currency';
+import { computeLumpSumSummary, computeSubTotalFromGrandTotal } from './utils/challan';
 import { buildChallanPdfTitle, buildQuotationPdfTitle } from './utils/filename';
 import { usePwaInstall } from './hooks/usePwaInstall';
+import { usePwaUpdate } from './hooks/usePwaUpdate';
 
 const FORWARD_PRICING_FIELDS = new Set<keyof QuotationFormData>([
   'baseAmount',
@@ -113,6 +115,7 @@ export const App: React.FC = () => {
   const [isResizing, setIsResizing] = useState<boolean>(false);
   const previewDeskRef = useRef<HTMLDivElement>(null);
   const { canInstall, promptInstall } = usePwaInstall();
+  const { hasUpdate, isUpdating, applyUpdate } = usePwaUpdate();
   const originalTitleRef = useRef<string>(document.title);
   const restoreTimerRef = useRef<number | null>(null);
 
@@ -251,10 +254,34 @@ export const App: React.FC = () => {
     field: K,
     value: DeliveryChallanFormData[K],
   ) => {
-    setChallanData((prev) => ({
-      ...prev,
-      [field]: value,
-    }));
+    setChallanData((prev) => {
+      const next: DeliveryChallanFormData = {
+        ...prev,
+        [field]: value,
+      };
+
+      const isForwardLumpSumField =
+        field === 'lumpSumSubTotal' ||
+        field === 'lumpSumCgstRate' ||
+        field === 'lumpSumSgstRate' ||
+        field === 'lumpSumSingleGstRate' ||
+        field === 'lumpSumGstMode';
+
+      if (isForwardLumpSumField) {
+        if (parseCurrencyNumber(next.lumpSumSubTotal) !== null) {
+          const lum = computeLumpSumSummary(next);
+          next.lumpSumGrandTotal = formatCleanNumeric(lum.grandTotal);
+        } else if (field === 'lumpSumSubTotal') {
+          next.lumpSumGrandTotal = '';
+        } else if (parseCurrencyNumber(next.lumpSumGrandTotal) !== null) {
+          next.lumpSumSubTotal = computeSubTotalFromGrandTotal(next);
+        }
+      } else if (field === 'lumpSumGrandTotal') {
+        next.lumpSumSubTotal = computeSubTotalFromGrandTotal(next);
+      }
+
+      return next;
+    });
   };
 
   const handleChallanItemChange = (
@@ -322,6 +349,9 @@ export const App: React.FC = () => {
           onPrint={handlePrint}
           canInstall={canInstall}
           onInstall={promptInstall}
+          hasUpdate={hasUpdate}
+          isUpdating={isUpdating}
+          onUpdate={applyUpdate}
         />
       ) : (
         <ChallanInputPane
@@ -337,6 +367,9 @@ export const App: React.FC = () => {
           onPrint={handlePrint}
           canInstall={canInstall}
           onInstall={promptInstall}
+          hasUpdate={hasUpdate}
+          isUpdating={isUpdating}
+          onUpdate={applyUpdate}
         />
       )}
 

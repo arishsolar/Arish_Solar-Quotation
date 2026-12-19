@@ -1,5 +1,5 @@
-import { DeliveryChallanItem } from '../types';
-import { parseCurrencyNumber } from './currency';
+import { DeliveryChallanFormData, DeliveryChallanItem } from '../types';
+import { formatCleanNumeric, parseCurrencyNumber } from './currency';
 
 export interface ChallanItemTotals {
   qty: number;
@@ -95,6 +95,83 @@ export function computeChallanSummary(items: DeliveryChallanItem[]): ChallanSumm
     grandTotal,
     roundOff,
   };
+}
+
+export interface LumpSumSummary {
+  totalQty: number;
+  subTotal: number;
+  cgstRate: number;
+  totalCgst: number;
+  sgstRate: number;
+  totalSgst: number;
+  singleGstRate: number;
+  totalSingleGst: number;
+  totalTax: number;
+  exactTotal: number;
+  grandTotal: number;
+  roundOff: number;
+}
+
+export function computeLumpSumSummary(data: DeliveryChallanFormData): LumpSumSummary {
+  let totalQty = 0;
+  for (const item of data.items) {
+    totalQty += Math.max(0, parseCurrencyNumber(item.qty) ?? 0);
+  }
+  totalQty = round2(totalQty);
+
+  const subTotal = round2(Math.max(0, parseCurrencyNumber(data.lumpSumSubTotal) ?? 0));
+  const cgstRate = Math.max(0, parseCurrencyNumber(data.lumpSumCgstRate) ?? 0);
+  const sgstRate = Math.max(0, parseCurrencyNumber(data.lumpSumSgstRate) ?? 0);
+  const singleGstRate = Math.max(0, parseCurrencyNumber(data.lumpSumSingleGstRate) ?? 0);
+
+  let totalCgst = 0;
+  let totalSgst = 0;
+  let totalSingleGst = 0;
+
+  if (data.lumpSumGstMode === 'single') {
+    totalSingleGst = round2(subTotal * (singleGstRate / 100));
+  } else {
+    totalCgst = round2(subTotal * (cgstRate / 100));
+    totalSgst = round2(subTotal * (sgstRate / 100));
+  }
+
+  const totalTax = round2(totalCgst + totalSgst + totalSingleGst);
+  const exactTotal = round2(subTotal + totalTax);
+  const grandTotal = Math.round(exactTotal);
+  const roundOff = round2(grandTotal - exactTotal);
+
+  return {
+    totalQty,
+    subTotal,
+    cgstRate,
+    totalCgst,
+    sgstRate,
+    totalSgst,
+    singleGstRate,
+    totalSingleGst,
+    totalTax,
+    exactTotal,
+    grandTotal,
+    roundOff,
+  };
+}
+
+export function computeSubTotalFromGrandTotal(data: DeliveryChallanFormData): string {
+  const parsedGrand = parseCurrencyNumber(data.lumpSumGrandTotal);
+  if (parsedGrand === null) return '';
+
+  const grandNum = Math.round(parsedGrand);
+  let totalTaxRate = 0;
+  if (data.lumpSumGstMode === 'single') {
+    totalTaxRate = Math.max(0, parseCurrencyNumber(data.lumpSumSingleGstRate) ?? 0) / 100;
+  } else {
+    const cgst = Math.max(0, parseCurrencyNumber(data.lumpSumCgstRate) ?? 0);
+    const sgst = Math.max(0, parseCurrencyNumber(data.lumpSumSgstRate) ?? 0);
+    totalTaxRate = (cgst + sgst) / 100;
+  }
+
+  const rawSubTotal = grandNum / (1 + totalTaxRate);
+  return formatCleanNumeric(rawSubTotal);
 }
 
 /**

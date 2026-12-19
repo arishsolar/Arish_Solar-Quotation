@@ -5,6 +5,7 @@ import { CompanyLogo } from './CompanyLogo';
 import {
   computeChallanItemTotals,
   computeChallanSummary,
+  computeLumpSumSummary,
   formatInrExact,
   formatRate,
   formatRoundOff,
@@ -17,14 +18,20 @@ interface ChallanPreviewProps {
 }
 
 export const ChallanPreview: React.FC<ChallanPreviewProps> = ({ data }) => {
-  const summary = computeChallanSummary(data.items);
+  const isItemized = data.pricingMode === 'itemized';
+  const showItemColumns = isItemized && data.showPricing;
+  const showIgst = showItemColumns && data.showIgst;
+  const showPricing = data.showPricing;
+
+  const itemizedSummary = computeChallanSummary(data.items);
+  const lumpSummary = computeLumpSumSummary(data);
+  const summary = isItemized ? itemizedSummary : lumpSummary;
+
   const noteLines = data.notes
     .split('\n')
     .map((line) => line.trim())
     .filter(Boolean);
 
-  const showIgst = data.showIgst;
-  const showPricing = data.showPricing;
   const amountWords = summary.grandTotal > 0 ? numberToIndianWords(summary.grandTotal) : '—';
 
   return (
@@ -69,6 +76,10 @@ export const ChallanPreview: React.FC<ChallanPreviewProps> = ({ data }) => {
         <div className="dc-meta-cell dc-meta-cell-type">
           <span className="dc-meta-label">Challan Type</span>
           <span className="dc-type-badge">{data.challanType.trim() || 'Supply of Goods'}</span>
+        </div>
+        <div className="dc-meta-cell">
+          <span className="dc-meta-label">HSN / SAC</span>
+          <span className="dc-meta-value mono">{data.hsnSac.trim() || '—'}</span>
         </div>
       </section>
 
@@ -127,7 +138,7 @@ export const ChallanPreview: React.FC<ChallanPreviewProps> = ({ data }) => {
       <section className="dc-table-wrap">
         <table className={`dc-items-table ${showIgst ? 'has-igst' : ''}`}>
           <thead>
-            {showPricing ? (
+            {showItemColumns ? (
               <>
                 <tr>
                   <th rowSpan={2} className="dc-col-sl">
@@ -135,9 +146,6 @@ export const ChallanPreview: React.FC<ChallanPreviewProps> = ({ data }) => {
                   </th>
                   <th rowSpan={2} className="dc-col-desc">
                     Item Description
-                  </th>
-                  <th rowSpan={2} className="dc-col-hsn">
-                    HSN/SAC
                   </th>
                   <th rowSpan={2} className="dc-col-qty">
                     Qty
@@ -177,7 +185,6 @@ export const ChallanPreview: React.FC<ChallanPreviewProps> = ({ data }) => {
               <tr>
                 <th className="dc-col-sl">Sl.</th>
                 <th className="dc-col-desc">Item Description</th>
-                <th className="dc-col-hsn">HSN / SAC</th>
                 <th className="dc-col-qty-wide">Quantity</th>
               </tr>
             )}
@@ -193,8 +200,7 @@ export const ChallanPreview: React.FC<ChallanPreviewProps> = ({ data }) => {
                       {item.description.trim() || 'Item description'}
                     </span>
                   </td>
-                  <td className="dc-col-hsn mono">{item.hsnSac.trim() || '—'}</td>
-                  {showPricing ? (
+                  {showItemColumns ? (
                     <>
                       <td className="dc-col-qty tabular">{t.qty || 0}</td>
                       <td className="dc-col-rate tabular">{formatInrExact(t.pricePerItem)}</td>
@@ -218,9 +224,9 @@ export const ChallanPreview: React.FC<ChallanPreviewProps> = ({ data }) => {
                 </tr>
               );
             })}
-            {!showPricing && (
+            {!showItemColumns && (
               <tr className="dc-qty-total-row">
-                <td colSpan={3} className="dc-qty-total-label">
+                <td colSpan={2} className="dc-qty-total-label">
                   Total Quantity Dispatched ({data.items.length} line{' '}
                   {data.items.length === 1 ? 'item' : 'items'})
                 </td>
@@ -262,23 +268,43 @@ export const ChallanPreview: React.FC<ChallanPreviewProps> = ({ data }) => {
                   <th>Sub Total</th>
                   <td className="tabular">{formatInrExact(summary.subTotal)}</td>
                 </tr>
-                {summary.totalCgst > 0 && (
+                {isItemized ? (
+                  <>
+                    {itemizedSummary.totalCgst > 0 && (
+                      <tr className="dc-tax-subrow">
+                        <th>CGST</th>
+                        <td className="tabular">{formatInrExact(itemizedSummary.totalCgst)}</td>
+                      </tr>
+                    )}
+                    {itemizedSummary.totalSgst > 0 && (
+                      <tr className="dc-tax-subrow">
+                        <th>SGST</th>
+                        <td className="tabular">{formatInrExact(itemizedSummary.totalSgst)}</td>
+                      </tr>
+                    )}
+                    {itemizedSummary.totalIgst > 0 && (
+                      <tr className="dc-tax-subrow">
+                        <th>IGST</th>
+                        <td className="tabular">{formatInrExact(itemizedSummary.totalIgst)}</td>
+                      </tr>
+                    )}
+                  </>
+                ) : data.lumpSumGstMode === 'single' ? (
                   <tr className="dc-tax-subrow">
-                    <th>CGST</th>
-                    <td className="tabular">{formatInrExact(summary.totalCgst)}</td>
+                    <th>IGST ({formatRate(lumpSummary.singleGstRate)})</th>
+                    <td className="tabular">{formatInrExact(lumpSummary.totalSingleGst)}</td>
                   </tr>
-                )}
-                {summary.totalSgst > 0 && (
-                  <tr className="dc-tax-subrow">
-                    <th>SGST</th>
-                    <td className="tabular">{formatInrExact(summary.totalSgst)}</td>
-                  </tr>
-                )}
-                {summary.totalIgst > 0 && (
-                  <tr className="dc-tax-subrow">
-                    <th>IGST</th>
-                    <td className="tabular">{formatInrExact(summary.totalIgst)}</td>
-                  </tr>
+                ) : (
+                  <>
+                    <tr className="dc-tax-subrow">
+                      <th>CGST ({formatRate(lumpSummary.cgstRate)})</th>
+                      <td className="tabular">{formatInrExact(lumpSummary.totalCgst)}</td>
+                    </tr>
+                    <tr className="dc-tax-subrow">
+                      <th>SGST ({formatRate(lumpSummary.sgstRate)})</th>
+                      <td className="tabular">{formatInrExact(lumpSummary.totalSgst)}</td>
+                    </tr>
+                  </>
                 )}
                 <tr>
                   <th>Total Tax</th>

@@ -4,6 +4,8 @@ export type BankAccountId = 'primary' | 'secondary';
 
 export type QuotationGstMode = 'split' | 'single';
 
+export type ChallanPricingMode = 'non-itemized' | 'itemized';
+
 export interface SecondaryBankDetails {
   accountName: string;
   bankName: string;
@@ -15,7 +17,6 @@ export interface SecondaryBankDetails {
 export interface DeliveryChallanItem {
   id: string;
   description: string;
-  hsnSac: string;
   qty: string;
   pricePerItem: string;
   cgstRate: string;
@@ -31,6 +32,7 @@ export interface DeliveryChallanFormData {
   dispatchDate: string;
   refNo: string;
   challanType: string;
+  hsnSac: string;
   placeOfSupply: string;
 
   // Bill To / Consignee
@@ -39,9 +41,18 @@ export interface DeliveryChallanFormData {
   consigneePhone: string;
   consigneeGstin: string;
 
-  // Display options
+  // Display & billing options
+  pricingMode: ChallanPricingMode;
   showPricing: boolean;
   showIgst: boolean;
+
+  // Non-itemized (lump-sum) pricing at bottom
+  lumpSumSubTotal: string;
+  lumpSumGrandTotal: string;
+  lumpSumGstMode: QuotationGstMode;
+  lumpSumCgstRate: string;
+  lumpSumSgstRate: string;
+  lumpSumSingleGstRate: string;
 
   // Items
   items: DeliveryChallanItem[];

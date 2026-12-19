@@ -1,5 +1,5 @@
 import React from 'react';
-import { Printer, Download, Plus, Trash2, Copy } from 'lucide-react';
+import { Printer, Download, Plus, Trash2, Copy, RefreshCw } from 'lucide-react';
 import {
   DeliveryChallanFormData,
   DeliveryChallanItem,
@@ -14,6 +14,7 @@ import { formatDateInput, formatIndianPhone } from '../utils/formatters';
 import {
   computeChallanItemTotals,
   computeChallanSummary,
+  computeLumpSumSummary,
   formatInrExact,
   formatRoundOff,
 } from '../utils/challan';
@@ -35,6 +36,9 @@ interface ChallanInputPaneProps {
   onPrint: () => void;
   canInstall: boolean;
   onInstall: () => void;
+  hasUpdate: boolean;
+  isUpdating: boolean;
+  onUpdate: () => void;
 }
 
 export const ChallanInputPane: React.FC<ChallanInputPaneProps> = ({
@@ -50,8 +54,14 @@ export const ChallanInputPane: React.FC<ChallanInputPaneProps> = ({
   onPrint,
   canInstall,
   onInstall,
+  hasUpdate,
+  isUpdating,
+  onUpdate,
 }) => {
-  const summary = computeChallanSummary(challanData.items);
+  const isItemized = challanData.pricingMode === 'itemized';
+  const summary = isItemized
+    ? computeChallanSummary(challanData.items)
+    : computeLumpSumSummary(challanData);
 
   return (
     <aside className="input-pane no-print">
@@ -62,6 +72,18 @@ export const ChallanInputPane: React.FC<ChallanInputPaneProps> = ({
             <CompanyLogo className="header-logo-img" />
           </div>
           <div className="header-actions">
+            {hasUpdate && (
+              <button
+                type="button"
+                className="btn-update"
+                onClick={onUpdate}
+                disabled={isUpdating}
+                title="A new version is ready — click to update and reload"
+              >
+                <RefreshCw size={14} className={isUpdating ? 'spin-icon' : ''} />
+                <span>{isUpdating ? 'Updating…' : 'Update'}</span>
+              </button>
+            )}
             {canInstall && (
               <button
                 type="button"
@@ -176,7 +198,7 @@ export const ChallanInputPane: React.FC<ChallanInputPaneProps> = ({
             </div>
           </div>
 
-          <div className="field-grid-2">
+          <div className="field-grid-3">
             <div className="field-group">
               <label htmlFor="dc-type">Challan Type</label>
               <input
@@ -192,6 +214,17 @@ export const ChallanInputPane: React.FC<ChallanInputPaneProps> = ({
                   <option key={preset} value={preset} />
                 ))}
               </datalist>
+            </div>
+            <div className="field-group">
+              <label htmlFor="dc-hsn">HSN / SAC</label>
+              <input
+                id="dc-hsn"
+                type="text"
+                className="mono-input"
+                value={challanData.hsnSac}
+                onChange={(e) => onFieldChange('hsnSac', e.target.value)}
+                placeholder="76109020"
+              />
             </div>
             <div className="field-group">
               <label htmlFor="dc-pos">Place of Supply</label>
@@ -292,6 +325,30 @@ export const ChallanInputPane: React.FC<ChallanInputPaneProps> = ({
             </button>
           </div>
 
+          <div className="field-group">
+            <label>Billing Structure</label>
+            <div className="bank-toggle" role="radiogroup" aria-label="Delivery Challan Billing Mode">
+              <button
+                type="button"
+                role="radio"
+                aria-checked={!isItemized}
+                className={`bank-toggle-btn ${!isItemized ? 'is-active' : ''}`}
+                onClick={() => onFieldChange('pricingMode', 'non-itemized')}
+              >
+                Non-Itemized
+              </button>
+              <button
+                type="button"
+                role="radio"
+                aria-checked={isItemized}
+                className={`bank-toggle-btn ${isItemized ? 'is-active' : ''}`}
+                onClick={() => onFieldChange('pricingMode', 'itemized')}
+              >
+                Itemized
+              </button>
+            </div>
+          </div>
+
           <div className="challan-options-row">
             <label className="inline-toggle">
               <input
@@ -301,7 +358,7 @@ export const ChallanInputPane: React.FC<ChallanInputPaneProps> = ({
               />
               <span>Show Pricing &amp; GST</span>
             </label>
-            {challanData.showPricing && (
+            {isItemized && challanData.showPricing && (
               <label className="inline-toggle">
                 <input
                   type="checkbox"
@@ -320,7 +377,7 @@ export const ChallanInputPane: React.FC<ChallanInputPaneProps> = ({
                 <div key={item.id} className="dc-item-card">
                   <div className="dc-item-card-head">
                     <span className="dc-item-index">Item #{idx + 1}</span>
-                    {challanData.showPricing && (
+                    {isItemized && challanData.showPricing && (
                       <span className="dc-item-taxable tabular">
                         Taxable: <strong>{formatInrExact(t.taxableValue)}</strong>
                       </span>
@@ -349,18 +406,7 @@ export const ChallanInputPane: React.FC<ChallanInputPaneProps> = ({
                     />
                   </div>
 
-                  <div className={challanData.showPricing ? 'field-grid-3' : 'field-grid-2'}>
-                    <div className="field-group">
-                      <label htmlFor={`dc-hsn-${item.id}`}>HSN / SAC</label>
-                      <input
-                        id={`dc-hsn-${item.id}`}
-                        type="text"
-                        className="mono-input"
-                        value={item.hsnSac}
-                        onChange={(e) => onItemChange(item.id, 'hsnSac', e.target.value)}
-                        placeholder="85414300"
-                      />
-                    </div>
+                  <div className={isItemized && challanData.showPricing ? 'field-grid-2' : 'field-group'}>
                     <div className="field-group">
                       <label htmlFor={`dc-qty-${item.id}`}>Qty</label>
                       <input
@@ -375,7 +421,7 @@ export const ChallanInputPane: React.FC<ChallanInputPaneProps> = ({
                         placeholder="1"
                       />
                     </div>
-                    {challanData.showPricing && (
+                    {isItemized && challanData.showPricing && (
                       <div className="field-group">
                         <label htmlFor={`dc-price-${item.id}`}>Price / Item</label>
                         <CurrencyInput
@@ -388,7 +434,7 @@ export const ChallanInputPane: React.FC<ChallanInputPaneProps> = ({
                     )}
                   </div>
 
-                  {challanData.showPricing && (
+                  {isItemized && challanData.showPricing && (
                     <div className={challanData.showIgst ? 'field-grid-3' : 'field-grid-2'}>
                       <div className="field-group">
                         <label htmlFor={`dc-cgst-${item.id}`}>CGST %</label>
@@ -396,7 +442,7 @@ export const ChallanInputPane: React.FC<ChallanInputPaneProps> = ({
                           id={`dc-cgst-${item.id}`}
                           value={item.cgstRate}
                           onChange={(val) => onItemChange(item.id, 'cgstRate', val)}
-                          placeholder="2.5%"
+                          placeholder="9%"
                         />
                       </div>
                       <div className="field-group">
@@ -405,7 +451,7 @@ export const ChallanInputPane: React.FC<ChallanInputPaneProps> = ({
                           id={`dc-sgst-${item.id}`}
                           value={item.sgstRate}
                           onChange={(val) => onItemChange(item.id, 'sgstRate', val)}
-                          placeholder="2.5%"
+                          placeholder="9%"
                         />
                       </div>
                       {challanData.showIgst && (
@@ -415,7 +461,7 @@ export const ChallanInputPane: React.FC<ChallanInputPaneProps> = ({
                             id={`dc-igst-${item.id}`}
                             value={item.igstRate}
                             onChange={(val) => onItemChange(item.id, 'igstRate', val)}
-                            placeholder="0%"
+                            placeholder="18%"
                           />
                         </div>
                       )}
@@ -435,6 +481,88 @@ export const ChallanInputPane: React.FC<ChallanInputPaneProps> = ({
               {challanData.showPricing ? 'Totals & Notes' : 'Dispatch Notes'}
             </h2>
           </div>
+
+          {!isItemized && challanData.showPricing && (
+            <>
+              <div className="field-group">
+                <label htmlFor="dc-lump-subtotal">Sub Total (Before GST)</label>
+                <CurrencyInput
+                  id="dc-lump-subtotal"
+                  value={challanData.lumpSumSubTotal}
+                  onChange={(val) => onFieldChange('lumpSumSubTotal', val)}
+                  placeholder="₹1,80,000"
+                />
+              </div>
+
+              <div className="field-group">
+                <label>GST Mode</label>
+                <div className="bank-toggle" role="radiogroup" aria-label="Challan GST Mode">
+                  <button
+                    type="button"
+                    role="radio"
+                    aria-checked={challanData.lumpSumGstMode === 'split'}
+                    className={`bank-toggle-btn ${challanData.lumpSumGstMode === 'split' ? 'is-active' : ''}`}
+                    onClick={() => onFieldChange('lumpSumGstMode', 'split')}
+                  >
+                    Split (CGST + SGST)
+                  </button>
+                  <button
+                    type="button"
+                    role="radio"
+                    aria-checked={challanData.lumpSumGstMode === 'single'}
+                    className={`bank-toggle-btn ${challanData.lumpSumGstMode === 'single' ? 'is-active' : ''}`}
+                    onClick={() => onFieldChange('lumpSumGstMode', 'single')}
+                  >
+                    IGST
+                  </button>
+                </div>
+              </div>
+
+              {challanData.lumpSumGstMode === 'split' ? (
+                <div className="field-grid-2">
+                  <div className="field-group">
+                    <label htmlFor="dc-lump-cgst">CGST %</label>
+                    <PercentInput
+                      id="dc-lump-cgst"
+                      value={challanData.lumpSumCgstRate}
+                      onChange={(val) => onFieldChange('lumpSumCgstRate', val)}
+                      placeholder="9%"
+                    />
+                  </div>
+                  <div className="field-group">
+                    <label htmlFor="dc-lump-sgst">SGST %</label>
+                    <PercentInput
+                      id="dc-lump-sgst"
+                      value={challanData.lumpSumSgstRate}
+                      onChange={(val) => onFieldChange('lumpSumSgstRate', val)}
+                      placeholder="9%"
+                    />
+                  </div>
+                </div>
+              ) : (
+                <div className="field-group">
+                  <label htmlFor="dc-lump-single-gst">IGST % (Inter-State)</label>
+                  <PercentInput
+                    id="dc-lump-single-gst"
+                    value={challanData.lumpSumSingleGstRate}
+                    onChange={(val) => onFieldChange('lumpSumSingleGstRate', val)}
+                    placeholder="18%"
+                  />
+                </div>
+              )}
+
+              <div className="field-group">
+                <label htmlFor="dc-lump-grand">Grand Total (Incl. GST)</label>
+                <CurrencyInput
+                  id="dc-lump-grand"
+                  className="input-strong"
+                  value={challanData.lumpSumGrandTotal}
+                  onChange={(val) => onFieldChange('lumpSumGrandTotal', val)}
+                  placeholder="₹1,89,000"
+                />
+              </div>
+            </>
+          )}
 
           {challanData.showPricing && (
             <div className="dc-live-summary tabular">

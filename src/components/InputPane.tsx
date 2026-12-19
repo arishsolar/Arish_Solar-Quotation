@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { Printer, Download } from 'lucide-react';
+import { Printer, Download, RefreshCw } from 'lucide-react';
 import { BankAccountId, DocumentMode, QuotationFormData, QuotationGstMode } from '../types';
 import { LOCKED_DEFAULTS } from '../data/defaults';
 import { CompanyLogo } from './CompanyLogo';
@@ -18,6 +18,9 @@ interface InputPaneProps {
   onPrint: () => void;
   canInstall: boolean;
   onInstall: () => void;
+  hasUpdate: boolean;
+  isUpdating: boolean;
+  onUpdate: () => void;
 }
 
 export const InputPane: React.FC<InputPaneProps> = ({
@@ -30,6 +33,9 @@ export const InputPane: React.FC<InputPaneProps> = ({
   onPrint,
   canInstall,
   onInstall,
+  hasUpdate,
+  isUpdating,
+  onUpdate,
 }) => {
   const [dateWarning, setDateWarning] = useState(false);
   const warningTimerRef = useRef<number | null>(null);
@@ -87,6 +93,18 @@ export const InputPane: React.FC<InputPaneProps> = ({
             <CompanyLogo className="header-logo-img" />
           </div>
           <div className="header-actions">
+            {hasUpdate && (
+              <button
+                type="button"
+                className="btn-update"
+                onClick={onUpdate}
+                disabled={isUpdating}
+                title="A new version is ready — click to update and reload"
+              >
+                <RefreshCw size={14} className={isUpdating ? 'spin-icon' : ''} />
+                <span>{isUpdating ? 'Updating…' : 'Update'}</span>
+              </button>
+            )}
             {canInstall && (
               <button
                 type="button"
