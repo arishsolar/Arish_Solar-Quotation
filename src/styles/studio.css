@@ -862,6 +862,7 @@ body {
 
 .qt-totals-box {
   border: 1px solid var(--brand-navy);
+  align-self: start;
 }
 
 .totals-table {
